@@ -1,0 +1,29 @@
+# ==============================
+# Flask AI-Based Map-Matching System
+# Deep Learning + Machine Learning Integrated Backend
+# ==============================
+
+# --- Web Framework ---
+Flask==3.0.3
+
+# --- Data Handling ---
+pandas==2.2.3
+numpy==2.1.1
+
+# --- Machine Learning / AI ---
+scikit-learn==1.5.2
+joblib==1.4.2
+
+# --- Optional Deep Learning (Simulated Placeholder) ---
+tensorflow==2.17.0
+
+# --- Logging / Utilities ---
+Werkzeug==3.0.4
+threadpoolctl==3.5.0
+
+# ---  Geospatial Support (commented out for speed) ---
+geopandas==1.0.1
+shapely==2.0.5
+
+# --- (Development Tools) ---
+gunicorn==23.0.0

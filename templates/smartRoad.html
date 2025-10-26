@@ -1,0 +1,1798 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Route Planner - Advanced Map Matching & Vehicle Routing</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+            overflow-x: hidden;
+        }
+
+        .hero-container {
+            max-width: 95vw;
+            margin: 20px auto;
+            display: grid;
+            grid-template-columns: 350px 1fr 350px;
+            gap: 20px;
+            height: 90vh;
+            min-height: 700px;
+        }
+
+        .panel {
+            background: rgba(255, 255, 255, 0.98);
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .panel-content {
+            padding: 5px;
+            overflow-y: auto;
+        }
+
+        .panel-header {
+            background: linear-gradient(135deg, #2c3e50, #34495e);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            position: relative;
+        }
+
+        .panel-header h1 {
+            font-size: 1.8em;
+            margin-bottom: 5px;
+        }
+
+        .panel-header p {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        #map {
+            flex: 1;
+            border-radius: 15px;
+            overflow: hidden;
+        }
+
+        .map-container {
+            position: relative;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .map-controls {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .map-controls button {
+            width: auto;
+            padding: 8px 12px;
+            margin: 0;
+            background: rgba(255, 255, 255, 0.9);
+            color: #2c3e50;
+            border-radius: 5px;
+            font-size: 12px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+
+        .map-controls button:hover {
+            background: white;
+        }
+
+        h2 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #3498db;
+            font-size: 1.4em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        h2 i {
+            color: #3498db;
+        }
+
+        h3 {
+            color: #2c3e50;
+            margin: 15px 0 10px;
+            font-size: 1.2em;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        h3 i {
+            color: #e74c3c;
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+        .control-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2c3e50;
+            font-size: 0.95em;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .control-group input,
+        .control-group select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            background: #f8f9fa;
+        }
+
+        .control-group input:focus,
+        .control-group select:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.15);
+            background: white;
+        }
+
+        button {
+            padding: 12px 15px;
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            width: 100%;
+            margin-top: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 4px 12px rgba(52, 152, 219, 0.3);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(52, 152, 219, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button.secondary {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            box-shadow: 0 4px 12px rgba(231, 76, 60, 0.3);
+        }
+
+        button.success {
+            background: linear-gradient(135deg, #2ecc71, #27ae60);
+            box-shadow: 0 4px 12px rgba(46, 204, 113, 0.3);
+        }
+
+        button.warning {
+            background: linear-gradient(135deg, #f39c12, #e67e22);
+            box-shadow: 0 4px 12px rgba(243, 156, 18, 0.3);
+        }
+
+        .vehicle-selection {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .vehicle-option {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #f8f9fa;
+        }
+
+        .vehicle-option:hover {
+            border-color: #3498db;
+            background: #e1f0fa;
+        }
+
+        .vehicle-option.selected {
+            border-color: #3498db;
+            background: #3498db;
+            color: white;
+            box-shadow: 0 4px 12px rgba(52, 152, 219, 0.3);
+        }
+
+        .vehicle-icon {
+            font-size: 22px;
+            margin-right: 8px;
+        }
+
+        .vehicle-count-control {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 6px;
+            font-size: 0.85em;
+        }
+
+        .vehicle-count-control input {
+            width: 60px;
+            padding: 6px;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            text-align: center;
+            font-size: 0.9em;
+        }
+
+        .speed-control {
+            margin: 15px 0;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+        }
+
+        .speed-slider {
+            width: 100%;
+            margin: 10px 0;
+            height: 6px;
+            border-radius: 3px;
+        }
+
+        .road-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin: 15px 0;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            padding: 6px 10px;
+            background: white;
+            border-radius: 6px;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+            font-size: 0.85em;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 4px;
+            margin-right: 8px;
+            border-radius: 2px;
+        }
+
+        .highway {
+            background: linear-gradient(90deg, #e74c3c, #c0392b);
+        }
+
+        .service-road {
+            background: linear-gradient(90deg, #3498db, #2980b9);
+        }
+
+        .expressway {
+            background: linear-gradient(90deg, #9b59b6, #8e44ad);
+        }
+
+        .national-highway {
+            background: linear-gradient(90deg, #e67e22, #d35400);
+        }
+
+        .recommendation {
+            background: linear-gradient(135deg, #e8f4fc, #d4e6f1);
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            border-left: 4px solid #3498db;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        .recommendation h4 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 15px;
+            background: linear-gradient(135deg, #f8f9fa, #e9ecef);
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+            border-left: 3px solid #3498db;
+        }
+
+        .stat-value {
+            font-size: 1.4em;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 0.8em;
+            color: #7f8c8d;
+            font-weight: 600;
+        }
+
+        .detailed-stats {
+            margin: 15px 0;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .stat-row:last-child {
+            border-bottom: none;
+        }
+
+        .stat-name {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .stat-value-detailed {
+            font-weight: bold;
+            color: #3498db;
+        }
+
+        .vehicle-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin: 15px 0;
+        }
+
+        .vehicle-stat-item {
+            text-align: center;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            font-size: 0.85em;
+            font-weight: 600;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
+        }
+
+        .highway-types {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin: 12px 0;
+        }
+
+        .highway-type {
+            padding: 8px;
+            background: #f8f9fa;
+            border-radius: 6px;
+            text-align: center;
+            font-size: 0.8em;
+            font-weight: 600;
+        }
+
+        .world-coverage {
+            background: linear-gradient(135deg, #2ecc71, #27ae60);
+            color: white;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+            margin: 15px 0;
+            box-shadow: 0 4px 12px rgba(46, 204, 113, 0.3);
+            font-size: 0.9em;
+        }
+
+        .location-info {
+            background: linear-gradient(135deg, #ffeaa7, #fab1a0);
+            padding: 12px;
+            border-radius: 8px;
+            margin: 15px 0;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            font-size: 0.85em;
+        }
+
+        .location-info h4 {
+            color: #2c3e50;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .loading {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(255, 255, 255, 0.95);
+            padding: 25px 30px;
+            border-radius: 12px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.2);
+            z-index: 2000;
+            text-align: center;
+            border: 2px solid #3498db;
+        }
+
+        /* Fullscreen styles */
+        .fullscreen #map {
+            position: fixed !important;
+            top: 0 !important;
+            left: 0 !important;
+            width: 100vw !important;
+            height: 100vh !important;
+            z-index: 9999;
+            border-radius: 0;
+        }
+
+        .fullscreen .map-controls {
+            top: 20px;
+            right: 20px;
+        }
+
+        /* Custom scrollbar */
+        .panel-content::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .panel-content::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        .panel-content::-webkit-scrollbar-thumb {
+            background: #c1c1c1;
+            border-radius: 10px;
+        }
+
+        .panel-content::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+
+        @media (max-width: 1200px) {
+            .hero-container {
+                grid-template-columns: 1fr;
+                height: auto;
+                min-height: auto;
+            }
+
+            .panel {
+                height: 500px;
+            }
+        }
+
+        /* Animation for vehicles */
+        @keyframes vehiclePulse {
+            0% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.05);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        .vehicle-moving {
+            animation: vehiclePulse 1.5s infinite;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="hero-container">
+        <!-- Left Panel - Controls -->
+        <div class="panel">
+            <div class="panel-header">
+                <h1><i class="fas fa-route"></i> Route Planning</h1>
+                <p>Intelligent Vehicle Routing & Simulation</p>
+            </div>
+            <div class="panel-content">
+                <div class="world-coverage">
+                    <i class="fas fa-globe-americas"></i> Works Worldwide - Enter Any Location
+                </div>
+
+                <div class="control-group">
+                    <label for="startPoint"><i class="fas fa-map-marker-alt"></i> Start Point</label>
+                    <input type="text" id="startPoint" placeholder="Enter start city or address" value="Mysore">
+                </div>
+
+                <div class="control-group">
+                    <label for="endPoint"><i class="fas fa-flag-checkered"></i> Destination</label>
+                    <input type="text" id="endPoint" placeholder="Enter destination city or address" value="Bangalore">
+                </div>
+
+                <button onclick="calculateRoute()"><i class="fas fa-play"></i> Calculate Route</button>
+                <button onclick="clearMap()" class="secondary"><i class="fas fa-trash"></i> Clear Map</button>
+
+                <h3><i class="fas fa-cogs"></i> Simulation Controls</h3>
+                <button onclick="startSimulation()" class="success"><i class="fas fa-play-circle"></i> Start
+                    Simulation</button>
+                <button onclick="stopSimulation()" class="secondary"><i class="fas fa-stop-circle"></i> Stop
+                    Simulation</button>
+                <button onclick="addMoreVehicles()" class="warning"><i class="fas fa-plus-circle"></i> Add More
+                    Vehicles</button>
+
+                <div class="speed-control">
+                    <label for="speedControl"><i class="fas fa-tachometer-alt"></i> Simulation Speed</label>
+                    <input type="range" id="speedControl" min="1" max="10" value="3" class="speed-slider">
+                    <div style="text-align: center; font-size: 0.9em; color: #2c3e50; font-weight: 600;"
+                        id="speedValue">Medium Speed</div>
+                </div>
+
+                <div class="location-info" id="startLocationInfo" style="display: none;">
+                    <h4><i class="fas fa-info-circle"></i> Start Location</h4>
+                    <div id="startLocationDetails">Loading location details...</div>
+                </div>
+
+                <div class="location-info" id="endLocationInfo" style="display: none;">
+                    <h4><i class="fas fa-info-circle"></i> Destination</h4>
+                    <div id="endLocationDetails">Loading location details...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Center Panel - Map -->
+        <div class="panel">
+            <div class="panel-header">
+                <h1><i class="fas fa-map"></i> Route Visualization</h1>
+                <p>Real-time Vehicle Simulation</p>
+            </div>
+            <div class="map-container">
+                <div id="map"></div>
+                <div class="map-controls">
+                    <button onclick="toggleFullscreen()" id="fullscreenBtn"><i class="fas fa-expand"></i> Full
+                        Screen</button>
+                    <button onclick="focusOnRoute()"><i class="fas fa-crosshairs"></i> Focus Route</button>
+                </div>
+            </div>
+            <div class="panel-content">
+                <div class="road-legend">
+                    <div class="legend-item">
+                        <div class="legend-color highway"></div>
+                        <span>Highway (Cars, Trucks, Buses)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color service-road"></div>
+                        <span>Service Road (Bikes, Autos, Cycles)</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color expressway"></div>
+                        <span>Expressway</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color national-highway"></div>
+                        <span>National Highway</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Panel - Vehicle Selection & Info -->
+        <div class="panel">
+            <div class="panel-header">
+                <h1><i class="fas fa-car-side"></i> Vehicle Selection</h1>
+                <p>Select vehicles and set quantities</p>
+            </div>
+            <div class="panel-content">
+                <div class="vehicle-selection">
+                    <div class="vehicle-option" onclick="toggleVehicle('car')">
+                        <div class="vehicle-icon">🚗</div>
+                        <div>
+                            <div>Car</div>
+                            <div class="vehicle-count-control">
+                                <label>Qty:</label>
+                                <input type="number" id="carCountInput" min="0" max="20" value="2"
+                                    onchange="updateVehicleCount('car', this.value)">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="vehicle-option" onclick="toggleVehicle('truck')">
+                        <div class="vehicle-icon">🚚</div>
+                        <div>
+                            <div>Truck</div>
+                            <div class="vehicle-count-control">
+                                <label>Qty:</label>
+                                <input type="number" id="truckCountInput" min="0" max="15" value="1"
+                                    onchange="updateVehicleCount('truck', this.value)">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="vehicle-option" onclick="toggleVehicle('bus')">
+                        <div class="vehicle-icon">🚌</div>
+                        <div>
+                            <div>Bus</div>
+                            <div class="vehicle-count-control">
+                                <label>Qty:</label>
+                                <input type="number" id="busCountInput" min="0" max="10" value="1"
+                                    onchange="updateVehicleCount('bus', this.value)">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="vehicle-option" onclick="toggleVehicle('bike')">
+                        <div class="vehicle-icon">🏍️</div>
+                        <div>
+                            <div>Bike</div>
+                            <div class="vehicle-count-control">
+                                <label>Qty:</label>
+                                <input type="number" id="bikeCountInput" min="0" max="25" value="3"
+                                    onchange="updateVehicleCount('bike', this.value)">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="vehicle-option" onclick="toggleVehicle('auto')">
+                        <div class="vehicle-icon">🛺</div>
+                        <div>
+                            <div>Auto</div>
+                            <div class="vehicle-count-control">
+                                <label>Qty:</label>
+                                <input type="number" id="autoCountInput" min="0" max="20" value="2"
+                                    onchange="updateVehicleCount('auto', this.value)">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="vehicle-option" onclick="toggleVehicle('cycle')">
+                        <div class="vehicle-icon">🚲</div>
+                        <div>
+                            <div>Cycle</div>
+                            <div class="vehicle-count-control">
+                                <label>Qty:</label>
+                                <input type="number" id="cycleCountInput" min="0" max="30" value="2"
+                                    onchange="updateVehicleCount('cycle', this.value)">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <h3><i class="fas fa-chart-bar"></i> Route Statistics</h3>
+                <div class="stats">
+                    <div class="stat-item">
+                        <div class="stat-value" id="totalDistance">-</div>
+                        <div class="stat-label">Total Distance</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="highwayDistance">-</div>
+                        <div class="stat-label">Highway Distance</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="serviceDistance">-</div>
+                        <div class="stat-label">Service Road Distance</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="travelTime">-</div>
+                        <div class="stat-label">Estimated Time</div>
+                    </div>
+                </div>
+
+                <div class="detailed-stats">
+                    <div class="stat-row">
+                        <span class="stat-name">Expressway Distance:</span>
+                        <span class="stat-value-detailed" id="expresswayDistance">-</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-name">National Highway Distance:</span>
+                        <span class="stat-value-detailed" id="nationalDistance">-</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-name">Remaining Distance:</span>
+                        <span class="stat-value-detailed" id="remainingDistance">-</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-name">Time on Highways:</span>
+                        <span class="stat-value-detailed" id="highwayTime">-</span>
+                    </div>
+                    <div class="stat-row">
+                        <span class="stat-name">Time on Service Roads:</span>
+                        <span class="stat-value-detailed" id="serviceTime">-</span>
+                    </div>
+                </div>
+
+                <h3><i class="fas fa-road"></i> Highway Types</h3>
+                <div class="highway-types">
+                    <div class="highway-type" style="border-left: 3px solid #e74c3c;">Standard Highway</div>
+                    <div class="highway-type" style="border-left: 3px solid #9b59b6;">Expressway</div>
+                    <div class="highway-type" style="border-left: 3px solid #e67e22;">National Highway</div>
+                    <div class="highway-type" style="border-left: 3px solid #2ecc71;">Toll Road</div>
+                </div>
+
+                <h3><i class="fas fa-car"></i> Active Vehicles</h3>
+                <div class="vehicle-stats" id="vehicleStats">
+                    <div class="vehicle-stat-item">🚗 Cars: <span id="carCount">0</span></div>
+                    <div class="vehicle-stat-item">🚚 Trucks: <span id="truckCount">0</span></div>
+                    <div class="vehicle-stat-item">🚌 Buses: <span id="busCount">0</span></div>
+                    <div class="vehicle-stat-item">🏍️ Bikes: <span id="bikeCount">0</span></div>
+                    <div class="vehicle-stat-item">🛺 Autos: <span id="autoCount">0</span></div>
+                    <div class="vehicle-stat-item">🚲 Cycles: <span id="cycleCount">0</span></div>
+                </div>
+
+                <h3><i class="fas fa-lightbulb"></i> Route Recommendation</h3>
+                <div class="recommendation" id="recommendation">
+                    <h4>Best Route Suggestion</h4>
+                    <p>Calculate a route to see personalized recommendations based on your vehicle selection.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="loading" id="loadingIndicator">
+        <h3><i class="fas fa-spinner fa-spin"></i> Calculating Route...</h3>
+        <p>Processing your route across global mapping systems</p>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+    <script>
+        // Map initialization with worldwide support
+        const map = L.map('map').setView([12.9716, 77.5946], 10);
+
+        // Use CartoDB Voyager tiles for better worldwide coverage
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+            attribution: '© OpenStreetMap contributors, © CARTO',
+            subdomains: 'abcd',
+            maxZoom: 20
+        }).addTo(map);
+
+        // Global variables
+        let selectedVehicles = new Set(['car', 'bike', 'auto']);
+        let vehicleCounts = {
+            car: 2, truck: 1, bus: 1, bike: 3, auto: 2, cycle: 2
+        };
+        let currentRoutes = { highway: [], service: [], expressway: [], national: [] };
+        let routeStatistics = {
+            totalDistance: 0,
+            highwayDistance: 0,
+            serviceDistance: 0,
+            expresswayDistance: 0,
+            nationalDistance: 0,
+            remainingDistance: 0,
+            travelTime: 0,
+            highwayTime: 0,
+            serviceTime: 0
+        };
+        let simulationSpeed = 3;
+        let isFullscreen = false;
+        let startLocation = null;
+        let endLocation = null;
+
+        // Vehicle speed profiles (km/h)
+        const vehicleSpeeds = {
+            car: { highway: 100, expressway: 120, national: 90, service: 60 },
+            truck: { highway: 80, expressway: 90, national: 70, service: 50 },
+            bus: { highway: 85, expressway: 100, national: 75, service: 55 },
+            bike: { highway: 0, expressway: 0, national: 0, service: 40 },
+            auto: { highway: 0, expressway: 0, national: 0, service: 35 },
+            cycle: { highway: 0, expressway: 0, national: 0, service: 15 }
+        };
+
+        // Initialize vehicle selection UI
+        function initializeVehicleSelection() {
+            selectedVehicles.forEach(vehicle => {
+                const element = document.querySelector(`.vehicle-option:nth-child(${getVehicleIndex(vehicle)})`);
+                if (element) element.classList.add('selected');
+            });
+
+            // Set up speed control
+            document.getElementById('speedControl').addEventListener('input', function () {
+                simulationSpeed = parseInt(this.value);
+                updateSpeedDisplay();
+            });
+
+            updateSpeedDisplay();
+
+            // Initialize vehicle count inputs
+            Object.keys(vehicleCounts).forEach(vehicle => {
+                const input = document.getElementById(`${vehicle}CountInput`);
+                if (input) input.value = vehicleCounts[vehicle];
+            });
+        }
+
+        function getVehicleIndex(vehicle) {
+            const vehicles = ['car', 'truck', 'bus', 'bike', 'auto', 'cycle'];
+            return vehicles.indexOf(vehicle) + 1;
+        }
+
+        function toggleVehicle(vehicle) {
+            const element = document.querySelector(`.vehicle-option:nth-child(${getVehicleIndex(vehicle)})`);
+
+            if (selectedVehicles.has(vehicle)) {
+                selectedVehicles.delete(vehicle);
+                element.classList.remove('selected');
+            } else {
+                selectedVehicles.add(vehicle);
+                element.classList.add('selected');
+            }
+
+            // Update recommendation when vehicle selection changes
+            if (currentRoutes.highway.length > 0 || currentRoutes.service.length > 0) {
+                updateRouteRecommendation();
+            }
+        }
+
+        function updateVehicleCount(vehicle, count) {
+            vehicleCounts[vehicle] = parseInt(count) || 0;
+
+            // Auto-select vehicle if count > 0
+            if (count > 0 && !selectedVehicles.has(vehicle)) {
+                selectedVehicles.add(vehicle);
+                const element = document.querySelector(`.vehicle-option:nth-child(${getVehicleIndex(vehicle)})`);
+                if (element) element.classList.add('selected');
+            } else if (count == 0 && selectedVehicles.has(vehicle)) {
+                selectedVehicles.delete(vehicle);
+                const element = document.querySelector(`.vehicle-option:nth-child(${getVehicleIndex(vehicle)})`);
+                if (element) element.classList.remove('selected');
+            }
+
+            if (currentRoutes.highway.length > 0 || currentRoutes.service.length > 0) {
+                updateRouteRecommendation();
+            }
+        }
+
+        function updateSpeedDisplay() {
+            const speedText = ['Very Slow', 'Slow', 'Medium', 'Fast', 'Very Fast'];
+            const index = Math.min(simulationSpeed - 1, 4);
+            document.getElementById('speedValue').textContent = speedText[index] + ' Speed';
+        }
+
+        // Enhanced Vehicle Simulation Manager
+        const vehicleSimulator = {
+            vehicles: [],
+            simulationInterval: null,
+            activeVehicleCounts: { car: 0, truck: 0, bus: 0, bike: 0, auto: 0, cycle: 0 },
+
+            createVehicle: function (type, route, roadType) {
+                const baseSpeeds = {
+                    car: 0.00015,
+                    truck: 0.00012,
+                    bus: 0.0001,
+                    bike: 0.00008,
+                    auto: 0.00007,
+                    cycle: 0.00005
+                };
+
+                const vehicle = {
+                    id: Math.random().toString(36).substr(2, 9),
+                    type: type,
+                    route: route,
+                    roadType: roadType,
+                    progress: 0, // Start from the beginning
+                    baseSpeed: baseSpeeds[type] || 0.0001,
+                    marker: null,
+                    icon: this.getVehicleIcon(type),
+                    completed: false,
+                    path: []
+                };
+
+                // Create marker at the start of the route (progress 0)
+                const startPoint = this.getPointOnRoute(route, 0);
+                vehicle.marker = L.marker(startPoint, {
+                    icon: vehicle.icon
+                }).addTo(map);
+
+                vehicle.marker.bindPopup(`
+                    <strong>${vehicle.type.toUpperCase()}</strong><br>
+                    Road: ${vehicle.roadType}<br>
+                    Status: ${vehicle.completed ? 'Completed' : 'Moving'}
+                `);
+
+                // Initialize the path with the starting point
+                vehicle.path = [startPoint];
+
+                this.activeVehicleCounts[type]++;
+                this.updateVehicleCounts();
+                return vehicle;
+            },
+
+            getVehicleIcon: function (type) {
+                const icons = {
+                    car: '🚗',
+                    truck: '🚚',
+                    bus: '🚌',
+                    bike: '🏍️',
+                    auto: '🛺',
+                    cycle: '🚲'
+                };
+                return L.divIcon({
+                    html: `<div style="font-size: 24px; filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.5));" class="vehicle-moving">${icons[type]}</div>`,
+                    className: 'vehicle-icon',
+                    iconSize: [30, 30]
+                });
+            },
+
+            startSimulation: function () {
+                this.stopSimulation();
+
+                this.simulationInterval = setInterval(() => {
+                    this.moveVehicles();
+                }, 100);
+            },
+
+            stopSimulation: function () {
+                if (this.simulationInterval) {
+                    clearInterval(this.simulationInterval);
+                    this.simulationInterval = null;
+                }
+            },
+
+            moveVehicles: function () {
+                let activeVehicles = 0;
+
+                this.vehicles.forEach(vehicle => {
+                    if (!vehicle.completed) {
+                        // Calculate speed based on base speed and user-controlled simulation speed
+                        const speedMultiplier = 0.5 + (simulationSpeed * 0.15);
+                        vehicle.progress += vehicle.baseSpeed * speedMultiplier;
+
+                        if (vehicle.progress >= 1) {
+                            vehicle.progress = 1;
+                            vehicle.completed = true;
+                            this.activeVehicleCounts[vehicle.type]--;
+                        }
+
+                        const currentPoint = this.getPointOnRoute(vehicle.route, vehicle.progress);
+
+                        // Store path for trail
+                        vehicle.path.push(currentPoint);
+                        if (vehicle.path.length > 8) {
+                            vehicle.path.shift();
+                        }
+
+                        // Draw path trail
+                        this.drawVehicleTrail(vehicle);
+
+                        // Update marker position
+                        vehicle.marker.setLatLng(currentPoint);
+
+                        activeVehicles++;
+                    }
+                });
+
+                this.updateVehicleCounts();
+
+                if (activeVehicles === 0) {
+                    this.stopSimulation();
+                }
+            },
+
+            drawVehicleTrail: function (vehicle) {
+                if (vehicle.trail) {
+                    map.removeLayer(vehicle.trail);
+                }
+
+                if (vehicle.path.length > 1) {
+                    const trailColor = this.getTrailColor(vehicle.type);
+                    vehicle.trail = L.polyline(vehicle.path, {
+                        color: trailColor,
+                        weight: 2,
+                        opacity: 0.7,
+                        lineCap: 'round'
+                    }).addTo(map);
+                }
+            },
+
+            getTrailColor: function (vehicleType) {
+                const colors = {
+                    car: '#e74c3c',
+                    truck: '#c0392b',
+                    bus: '#8e44ad',
+                    bike: '#3498db',
+                    auto: '#2980b9',
+                    cycle: '#16a085'
+                };
+                return colors[vehicleType] || '#3498db';
+            },
+
+            getPointOnRoute: function (route, progress) {
+                const exactIndex = progress * (route.length - 1);
+                const index = Math.floor(exactIndex);
+                const fraction = exactIndex - index;
+
+                if (index >= route.length - 1) {
+                    return route[route.length - 1];
+                }
+
+                const start = route[index];
+                const end = route[index + 1];
+
+                return [
+                    start[0] + (end[0] - start[0]) * fraction,
+                    start[1] + (end[1] - start[1]) * fraction
+                ];
+            },
+
+            updateVehicleCounts: function () {
+                // Safely update all vehicle counts
+                const vehicleTypes = ['car', 'truck', 'bus', 'bike', 'auto', 'cycle'];
+                vehicleTypes.forEach(type => {
+                    const element = document.getElementById(`${type}Count`);
+                    if (element) {
+                        element.textContent = this.activeVehicleCounts[type];
+                    }
+                });
+            },
+
+            clearVehicles: function () {
+                this.stopSimulation();
+                this.vehicles.forEach(vehicle => {
+                    if (vehicle.marker) {
+                        map.removeLayer(vehicle.marker);
+                    }
+                    if (vehicle.trail) {
+                        map.removeLayer(vehicle.trail);
+                    }
+                });
+                this.vehicles = [];
+                this.activeVehicleCounts = { car: 0, truck: 0, bus: 0, bike: 0, auto: 0, cycle: 0 };
+                this.updateVehicleCounts();
+            },
+
+            generateVehicleFleet: function (highwayRoutes, serviceRoutes) {
+                this.clearVehicles();
+
+                // Generate vehicles based on user selection and counts
+                selectedVehicles.forEach(vehicleType => {
+                    const count = vehicleCounts[vehicleType] || 0;
+
+                    if (this.isHighwayVehicle(vehicleType) && highwayRoutes.length > 0) {
+                        for (let i = 0; i < count; i++) {
+                            const route = highwayRoutes[i % highwayRoutes.length];
+                            const vehicle = this.createVehicle(vehicleType, route, 'highway');
+                            this.vehicles.push(vehicle);
+                        }
+                    } else if (serviceRoutes.length > 0) {
+                        for (let i = 0; i < count; i++) {
+                            const route = serviceRoutes[i % serviceRoutes.length];
+                            const vehicle = this.createVehicle(vehicleType, route, 'service');
+                            this.vehicles.push(vehicle);
+                        }
+                    }
+                });
+            },
+
+            isHighwayVehicle: function (vehicleType) {
+                return ['car', 'truck', 'bus'].includes(vehicleType);
+            },
+
+            addMoreVehicles: function () {
+                if (currentRoutes.highway.length === 0 && currentRoutes.service.length === 0) {
+                    alert('Please calculate a route first!');
+                    return;
+                }
+
+                selectedVehicles.forEach(vehicleType => {
+                    const count = Math.min(vehicleCounts[vehicleType] || 1, 3); // Add up to 3 more of each type
+
+                    if (this.isHighwayVehicle(vehicleType) && currentRoutes.highway.length > 0) {
+                        for (let i = 0; i < count; i++) {
+                            const route = currentRoutes.highway[Math.floor(Math.random() * currentRoutes.highway.length)];
+                            const vehicle = this.createVehicle(vehicleType, route, 'highway');
+                            this.vehicles.push(vehicle);
+                        }
+                    } else if (currentRoutes.service.length > 0) {
+                        for (let i = 0; i < count; i++) {
+                            const route = currentRoutes.service[Math.floor(Math.random() * currentRoutes.service.length)];
+                            const vehicle = this.createVehicle(vehicleType, route, 'service');
+                            this.vehicles.push(vehicle);
+                        }
+                    }
+                });
+            }
+        };
+
+        // Enhanced service road generation with worldwide coordinate handling
+        function createParallelServiceRoads(highwayRoute, distance = 0.005) {
+            const serviceRoad = [];
+
+            for (let i = 0; i < highwayRoute.length; i++) {
+                const point = highwayRoute[i];
+                let offsetX, offsetY;
+
+                // Calculate perpendicular offset
+                if (i === 0 || i === highwayRoute.length - 1) {
+                    // For first and last points, use a simple offset
+                    offsetX = distance;
+                    offsetY = distance;
+                } else {
+                    // Calculate direction vector
+                    const prev = highwayRoute[i - 1];
+                    const next = highwayRoute[i + 1];
+
+                    const dx = next[1] - prev[1];
+                    const dy = next[0] - prev[0];
+
+                    // Normalize and get perpendicular
+                    const length = Math.sqrt(dx * dx + dy * dy);
+                    if (length > 0) {
+                        offsetX = -dy / length * distance;
+                        offsetY = dx / length * distance;
+                    } else {
+                        offsetX = distance;
+                        offsetY = distance;
+                    }
+                }
+
+                const offsetPoint = [
+                    point[0] + offsetX,
+                    point[1] + offsetY
+                ];
+                serviceRoad.push(offsetPoint);
+            }
+
+            return serviceRoad;
+        }
+
+        // Calculate travel time based on vehicle types and road types
+        function calculateTravelTime(highwayDistance, expresswayDistance, nationalDistance, serviceDistance) {
+            let fastestTime = Infinity;
+            let slowestTime = 0;
+
+            selectedVehicles.forEach(vehicleType => {
+                const count = vehicleCounts[vehicleType] || 0;
+                if (count === 0) return;
+
+                const speeds = vehicleSpeeds[vehicleType];
+                let vehicleTime = 0;
+
+                if (vehicleSimulator.isHighwayVehicle(vehicleType)) {
+                    // Highway vehicles use highway network
+                    vehicleTime = (highwayDistance / speeds.highway) +
+                        (expresswayDistance / speeds.expressway) +
+                        (nationalDistance / speeds.national);
+                } else {
+                    // Service vehicles use service roads
+                    vehicleTime = serviceDistance / speeds.service;
+                }
+
+                // Convert to hours
+                vehicleTime = vehicleTime;
+
+                if (vehicleTime < fastestTime) fastestTime = vehicleTime;
+                if (vehicleTime > slowestTime) slowestTime = vehicleTime;
+            });
+
+            // If no vehicles selected, use average speeds
+            if (selectedVehicles.size === 0) {
+                fastestTime = (highwayDistance / 80) + (expresswayDistance / 100) + (nationalDistance / 70) + (serviceDistance / 40);
+                slowestTime = fastestTime;
+            }
+
+            return {
+                fastest: fastestTime.toFixed(1),
+                slowest: slowestTime.toFixed(1),
+                average: ((fastestTime + slowestTime) / 2).toFixed(1)
+            };
+        }
+
+        // Use Gemini API to get location information
+        async function getLocationInfo(location) {
+            try {
+                const response = await fetch(
+                    'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=AIzaSyCNqt9MYDTLGrujC6xTzqQHnCLnwaCcssk',
+                    {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            contents: [{
+                                parts: [{
+                                    text: `Provide accurate geographical information about "${location}" including:
+                                    1. Exact coordinates (latitude and longitude)
+                                    2. District and state
+                                    3. Country
+                                    4. Brief description (2-3 sentences)
+                                    
+                                    Format the response as:
+                                    Coordinates: [latitude, longitude]
+                                    District: [district name]
+                                    State: [state name]
+                                    Country: [country name]
+                                    Description: [brief description]`
+                                }]
+                            }]
+                        })
+                    }
+                );
+
+                const data = await response.json();
+                if (data.candidates && data.candidates[0].content.parts[0].text) {
+                    return data.candidates[0].content.parts[0].text;
+                }
+                return null;
+            } catch (error) {
+                console.error('Gemini API error:', error);
+                return null;
+            }
+        }
+
+        // Parse Gemini response to extract coordinates
+        function parseGeminiResponse(response) {
+            if (!response) return null;
+
+            try {
+                // Extract coordinates
+                const coordMatch = response.match(/Coordinates:\s*\[([-\d.]+),\s*([-\d.]+)\]/);
+                if (coordMatch && coordMatch.length >= 3) {
+                    const lat = parseFloat(coordMatch[1]);
+                    const lng = parseFloat(coordMatch[2]);
+
+                    // Extract other information
+                    const districtMatch = response.match(/District:\s*([^\n]+)/);
+                    const stateMatch = response.match(/State:\s*([^\n]+)/);
+                    const countryMatch = response.match(/Country:\s*([^\n]+)/);
+                    const descMatch = response.match(/Description:\s*([^\n]+)/);
+
+                    return {
+                        coordinates: [lat, lng],
+                        district: districtMatch ? districtMatch[1].trim() : 'Unknown',
+                        state: stateMatch ? stateMatch[1].trim() : 'Unknown',
+                        country: countryMatch ? countryMatch[1].trim() : 'Unknown',
+                        description: descMatch ? descMatch[1].trim() : 'No description available'
+                    };
+                }
+            } catch (error) {
+                console.error('Error parsing Gemini response:', error);
+            }
+
+            return null;
+        }
+
+        // Enhanced geocoding with Gemini API fallback
+        async function geocodeLocation(location) {
+            try {
+                // First try Nominatim
+                const nominatimResponse = await fetch(
+                    `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(location)}&accept-language=en&limit=1`
+                );
+                const nominatimData = await nominatimResponse.json();
+
+                if (nominatimData && nominatimData.length > 0) {
+                    const result = nominatimData[0];
+                    return {
+                        coordinates: [parseFloat(result.lat), parseFloat(result.lon)],
+                        display_name: result.display_name,
+                        source: 'Nominatim'
+                    };
+                }
+
+                // If Nominatim fails, try Gemini API
+                console.log('Nominatim failed, trying Gemini API for:', location);
+                const geminiResponse = await getLocationInfo(location);
+                const parsedResponse = parseGeminiResponse(geminiResponse);
+
+                if (parsedResponse && parsedResponse.coordinates) {
+                    return {
+                        coordinates: parsedResponse.coordinates,
+                        display_name: `${parsedResponse.district}, ${parsedResponse.state}, ${parsedResponse.country}`,
+                        description: parsedResponse.description,
+                        source: 'Gemini AI'
+                    };
+                }
+
+                return null;
+            } catch (error) {
+                console.error('Geocoding error:', error);
+                return null;
+            }
+        }
+
+        // Route calculation with worldwide support
+        async function calculateRoute() {
+            const startPoint = document.getElementById('startPoint').value;
+            const endPoint = document.getElementById('endPoint').value;
+
+            if (!startPoint || !endPoint) {
+                alert('Please enter both start and end points');
+                return;
+            }
+
+            try {
+                clearMap();
+                showLoading(true);
+
+                // Get coordinates for both locations
+                startLocation = await geocodeLocation(startPoint);
+                endLocation = await geocodeLocation(endPoint);
+
+                if (!startLocation || !endLocation) {
+                    alert('Could not find coordinates for the specified locations. Please try different locations.');
+                    showLoading(false);
+                    return;
+                }
+
+                // Update location info panels
+                updateLocationInfo('start', startLocation);
+                updateLocationInfo('end', endLocation);
+
+                // Add markers for start and end points
+                const startMarker = L.marker(startLocation.coordinates).addTo(map)
+                    .bindPopup(`<strong>Start:</strong> ${startPoint}<br>${startLocation.display_name}`)
+                    .openPopup();
+
+                const endMarker = L.marker(endLocation.coordinates).addTo(map)
+                    .bindPopup(`<strong>End:</strong> ${endPoint}<br>${endLocation.display_name}`);
+
+                // Calculate route
+                const routes = await calculateOSRMRoute(startLocation.coordinates, endLocation.coordinates);
+
+                if (routes && routes.length > 0) {
+                    processRoutes(routes);
+                    updateStatistics();
+                    updateRouteRecommendation();
+                } else {
+                    alert('No route found between these locations. Please try different start and end points.');
+                }
+
+            } catch (error) {
+                console.error('Error calculating route:', error);
+                alert('Error calculating route. Please try again with different locations.');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // Update location information panels
+        function updateLocationInfo(type, locationData) {
+            const infoPanel = document.getElementById(`${type}LocationInfo`);
+            const detailsElement = document.getElementById(`${type}LocationDetails`);
+
+            if (infoPanel && detailsElement) {
+                infoPanel.style.display = 'block';
+
+                let detailsHtml = `
+                    <div><strong>Location:</strong> ${locationData.display_name}</div>
+                    <div><strong>Coordinates:</strong> ${locationData.coordinates[0].toFixed(4)}, ${locationData.coordinates[1].toFixed(4)}</div>
+                    <div><strong>Source:</strong> ${locationData.source}</div>
+                `;
+
+                if (locationData.description) {
+                    detailsHtml += `<div><strong>Description:</strong> ${locationData.description}</div>`;
+                }
+
+                detailsElement.innerHTML = detailsHtml;
+            }
+        }
+
+        async function calculateOSRMRoute(start, end) {
+            try {
+                const response = await fetch(
+                    `https://router.project-osrm.org/route/v1/driving/${start[1]},${start[0]};${end[1]},${end[0]}?overview=full&geometries=geojson&alternatives=3`
+                );
+                const data = await response.json();
+
+                if (data.routes && data.routes.length > 0) {
+                    return data.routes;
+                }
+                return null;
+            } catch (error) {
+                console.error('OSRM routing error:', error);
+                return null;
+            }
+        }
+
+        function processRoutes(routes) {
+            // Reset statistics and routes
+            routeStatistics = {
+                totalDistance: 0,
+                highwayDistance: 0,
+                serviceDistance: 0,
+                expresswayDistance: 0,
+                nationalDistance: 0,
+                remainingDistance: 0,
+                travelTime: 0,
+                highwayTime: 0,
+                serviceTime: 0
+            };
+
+            currentRoutes = { highway: [], service: [], expressway: [], national: [] };
+
+            routes.forEach((route, index) => {
+                const coordinates = route.geometry.coordinates.map(coord => [coord[1], coord[0]]);
+                const routeDistance = route.distance / 1000; // Convert meters to kilometers
+
+                // Ensure routes start and end at the correct locations
+                if (startLocation && coordinates.length > 0) {
+                    coordinates[0] = startLocation.coordinates;
+                }
+                if (endLocation && coordinates.length > 0) {
+                    coordinates[coordinates.length - 1] = endLocation.coordinates;
+                }
+
+                // Determine road type based on route characteristics
+                let roadType, roadLabel, roadColor, roadWeight;
+
+                if (index === 0) {
+                    // Primary route - classify based on distance
+                    if (routeDistance > 200) {
+                        roadType = 'national';
+                        roadLabel = 'NATIONAL HIGHWAY';
+                        roadColor = '#e67e22';
+                        roadWeight = 10;
+                        routeStatistics.nationalDistance += routeDistance;
+                    } else if (routeDistance > 100) {
+                        roadType = 'expressway';
+                        roadLabel = 'EXPRESSWAY';
+                        roadColor = '#9b59b6';
+                        roadWeight = 9;
+                        routeStatistics.expresswayDistance += routeDistance;
+                    } else {
+                        roadType = 'highway';
+                        roadLabel = 'HIGHWAY';
+                        roadColor = '#e74c3c';
+                        roadWeight = 8;
+                        routeStatistics.highwayDistance += routeDistance;
+                    }
+                } else {
+                    // Alternative routes are service roads
+                    roadType = 'service';
+                    roadLabel = 'SERVICE ROAD';
+                    roadColor = '#3498db';
+                    roadWeight = 6;
+                    routeStatistics.serviceDistance += routeDistance;
+                }
+
+                // Draw the main route
+                drawRouteSegment(coordinates, roadType, roadLabel, roadColor, roadWeight);
+
+                // Store the main route
+                currentRoutes[roadType].push(coordinates);
+
+                // Create parallel service roads for highways
+                if (roadType === 'highway' || roadType === 'national' || roadType === 'expressway') {
+                    const parallelServiceRoad = createParallelServiceRoads(coordinates);
+                    // Ensure service roads also connect to start and end points
+                    if (startLocation && parallelServiceRoad.length > 0) {
+                        parallelServiceRoad[0] = startLocation.coordinates;
+                    }
+                    if (endLocation && parallelServiceRoad.length > 0) {
+                        parallelServiceRoad[parallelServiceRoad.length - 1] = endLocation.coordinates;
+                    }
+
+                    // Estimate service road distance as slightly longer than highway
+                    const serviceDistance = routeDistance * 1.1;
+                    drawRouteSegment(parallelServiceRoad, 'service', 'SERVICE ROAD', '#3498db', 5);
+                    currentRoutes.service.push(parallelServiceRoad);
+                    routeStatistics.serviceDistance += serviceDistance;
+                }
+            });
+
+            routeStatistics.totalDistance =
+                routeStatistics.highwayDistance +
+                routeStatistics.serviceDistance +
+                routeStatistics.expresswayDistance +
+                routeStatistics.nationalDistance;
+
+            // Calculate travel times
+            const times = calculateTravelTime(
+                routeStatistics.highwayDistance,
+                routeStatistics.expresswayDistance,
+                routeStatistics.nationalDistance,
+                routeStatistics.serviceDistance
+            );
+
+            routeStatistics.travelTime = times.average;
+            routeStatistics.highwayTime = (routeStatistics.highwayDistance / 80 +
+                routeStatistics.expresswayDistance / 100 +
+                routeStatistics.nationalDistance / 70).toFixed(1);
+            routeStatistics.serviceTime = (routeStatistics.serviceDistance / 40).toFixed(1);
+            routeStatistics.remainingDistance = routeStatistics.totalDistance;
+
+            // Fit map to show all routes with proper focus
+            const allCoordinates = routes.flatMap(route =>
+                route.geometry.coordinates.map(coord => [coord[1], coord[0]])
+            );
+            const routeBounds = L.latLngBounds(allCoordinates);
+            map.fitBounds(routeBounds, { padding: [50, 50] });
+        }
+
+        function drawRouteSegment(segment, roadType, roadLabel, color, weight) {
+            const isDashed = roadType === 'service';
+
+            const polyline = L.polyline(segment, {
+                color: color,
+                weight: weight,
+                opacity: 0.9,
+                lineCap: 'round',
+                lineJoin: 'round',
+                dashArray: isDashed ? '10, 10' : null
+            }).addTo(map);
+
+            // Add multiple labels along the route
+            const labelPoints = [
+                segment[Math.floor(segment.length * 0.2)],
+                segment[Math.floor(segment.length * 0.5)],
+                segment[Math.floor(segment.length * 0.8)]
+            ];
+
+            labelPoints.forEach(point => {
+                L.marker(point, {
+                    icon: L.divIcon({
+                        html: `<div style="background: ${color}; color: white; padding: 5px 12px; border-radius: 12px; font-size: 11px; font-weight: bold; border: 2px solid white; box-shadow: 0 2px 6px rgba(0,0,0,0.2);">${roadLabel}</div>`,
+                        iconSize: [90, 25],
+                        className: 'road-label'
+                    })
+                }).addTo(map);
+            });
+        }
+
+        function updateRouteRecommendation() {
+            const recommendation = document.getElementById('recommendation');
+
+            if (selectedVehicles.size === 0) {
+                recommendation.innerHTML = `
+                    <h4>No Vehicles Selected</h4>
+                    <p>Please select at least one vehicle to get a route recommendation.</p>
+                `;
+                return;
+            }
+
+            let highwayVehicles = 0;
+            let serviceVehicles = 0;
+            let totalVehicles = 0;
+
+            selectedVehicles.forEach(vehicle => {
+                const count = vehicleCounts[vehicle] || 0;
+                totalVehicles += count;
+
+                if (vehicleSimulator.isHighwayVehicle(vehicle)) {
+                    highwayVehicles += count;
+                } else {
+                    serviceVehicles += count;
+                }
+            });
+
+            let recommendationText = '';
+
+            if (highwayVehicles > 0 && serviceVehicles === 0) {
+                recommendationText = `
+                    <h4>Recommended Route: Highway Network</h4>
+                    <p>All your ${totalVehicles} selected vehicles are suitable for highway travel.</p>
+                    <p><strong>Highway Distance:</strong> ${routeStatistics.highwayDistance.toFixed(1)} km</p>
+                    <p><strong>Expressway Distance:</strong> ${routeStatistics.expresswayDistance.toFixed(1)} km</p>
+                    <p><strong>National Highway:</strong> ${routeStatistics.nationalDistance.toFixed(1)} km</p>
+                    <p><strong>Total Travel Time:</strong> ${routeStatistics.travelTime} hours</p>
+                `;
+            } else if (serviceVehicles > 0 && highwayVehicles === 0) {
+                recommendationText = `
+                    <h4>Recommended Route: Service Roads</h4>
+                    <p>Your ${totalVehicles} selected vehicles are best suited for service roads.</p>
+                    <p><strong>Service Road Distance:</strong> ${routeStatistics.serviceDistance.toFixed(1)} km</p>
+                    <p><strong>Approximate Travel Time:</strong> ${routeStatistics.travelTime} hours</p>
+                `;
+            } else {
+                recommendationText = `
+                    <h4>Mixed Vehicle Recommendation</h4>
+                    <p>You have selected ${highwayVehicles} highway vehicles and ${serviceVehicles} service road vehicles.</p>
+                    <p>We recommend using both routes simultaneously for optimal performance.</p>
+                    <p><strong>Highway Network:</strong> ${(routeStatistics.highwayDistance + routeStatistics.expresswayDistance + routeStatistics.nationalDistance).toFixed(1)} km</p>
+                    <p><strong>Service Roads:</strong> ${routeStatistics.serviceDistance.toFixed(1)} km</p>
+                    <p><strong>Total Travel Time:</strong> ${routeStatistics.travelTime} hours</p>
+                `;
+            }
+
+            recommendation.innerHTML = recommendationText;
+        }
+
+        function startSimulation() {
+            if (currentRoutes.highway.length === 0 && currentRoutes.service.length === 0) {
+                alert('Please calculate a route first!');
+                return;
+            }
+
+            if (selectedVehicles.size === 0) {
+                alert('Please select at least one vehicle!');
+                return;
+            }
+
+            vehicleSimulator.generateVehicleFleet(
+                [...currentRoutes.highway, ...currentRoutes.expressway, ...currentRoutes.national],
+                currentRoutes.service
+            );
+            vehicleSimulator.startSimulation();
+        }
+
+        function stopSimulation() {
+            vehicleSimulator.stopSimulation();
+        }
+
+        function addMoreVehicles() {
+            vehicleSimulator.addMoreVehicles();
+        }
+
+        function clearMap() {
+            map.eachLayer(layer => {
+                if (layer instanceof L.Polyline || layer instanceof L.Marker) {
+                    map.removeLayer(layer);
+                }
+            });
+
+            currentRoutes = { highway: [], service: [], expressway: [], national: [] };
+            routeStatistics = {
+                totalDistance: 0,
+                highwayDistance: 0,
+                serviceDistance: 0,
+                expresswayDistance: 0,
+                nationalDistance: 0,
+                remainingDistance: 0,
+                travelTime: 0,
+                highwayTime: 0,
+                serviceTime: 0
+            };
+            updateStatistics();
+            vehicleSimulator.clearVehicles();
+
+            // Hide location info panels
+            document.getElementById('startLocationInfo').style.display = 'none';
+            document.getElementById('endLocationInfo').style.display = 'none';
+
+            document.getElementById('recommendation').innerHTML = `
+                <h4>Best Route Suggestion</h4>
+                <p>Calculate a route to see personalized recommendations based on your vehicle selection.</p>
+            `;
+        }
+
+        function updateStatistics() {
+            // Safely update statistics
+            const elements = {
+                totalDistance: document.getElementById('totalDistance'),
+                highwayDistance: document.getElementById('highwayDistance'),
+                serviceDistance: document.getElementById('serviceDistance'),
+                travelTime: document.getElementById('travelTime'),
+                expresswayDistance: document.getElementById('expresswayDistance'),
+                nationalDistance: document.getElementById('nationalDistance'),
+                remainingDistance: document.getElementById('remainingDistance'),
+                highwayTime: document.getElementById('highwayTime'),
+                serviceTime: document.getElementById('serviceTime')
+            };
+
+            if (elements.totalDistance) {
+                elements.totalDistance.textContent =
+                    routeStatistics.totalDistance > 0 ? `${routeStatistics.totalDistance.toFixed(1)} km` : '-';
+            }
+            if (elements.highwayDistance) {
+                elements.highwayDistance.textContent =
+                    routeStatistics.highwayDistance > 0 ? `${routeStatistics.highwayDistance.toFixed(1)} km` : '-';
+            }
+            if (elements.serviceDistance) {
+                elements.serviceDistance.textContent =
+                    routeStatistics.serviceDistance > 0 ? `${routeStatistics.serviceDistance.toFixed(1)} km` : '-';
+            }
+            if (elements.travelTime) {
+                elements.travelTime.textContent =
+                    routeStatistics.travelTime > 0 ? `${routeStatistics.travelTime} hrs` : '-';
+            }
+            if (elements.expresswayDistance) {
+                elements.expresswayDistance.textContent =
+                    routeStatistics.expresswayDistance > 0 ? `${routeStatistics.expresswayDistance.toFixed(1)} km` : '-';
+            }
+            if (elements.nationalDistance) {
+                elements.nationalDistance.textContent =
+                    routeStatistics.nationalDistance > 0 ? `${routeStatistics.nationalDistance.toFixed(1)} km` : '-';
+            }
+            if (elements.remainingDistance) {
+                elements.remainingDistance.textContent =
+                    routeStatistics.remainingDistance > 0 ? `${routeStatistics.remainingDistance.toFixed(1)} km` : '-';
+            }
+            if (elements.highwayTime) {
+                elements.highwayTime.textContent =
+                    routeStatistics.highwayTime > 0 ? `${routeStatistics.highwayTime} hrs` : '-';
+            }
+            if (elements.serviceTime) {
+                elements.serviceTime.textContent =
+                    routeStatistics.serviceTime > 0 ? `${routeStatistics.serviceTime} hrs` : '-';
+            }
+        }
+
+        function showLoading(show) {
+            document.getElementById('loadingIndicator').style.display = show ? 'block' : 'none';
+        }
+
+        // Fullscreen functionality
+        function toggleFullscreen() {
+            const mapContainer = document.querySelector('.map-container');
+            const fullscreenBtn = document.getElementById('fullscreenBtn');
+
+            if (!isFullscreen) {
+                // Enter fullscreen
+                mapContainer.classList.add('fullscreen');
+                fullscreenBtn.innerHTML = '<i class="fas fa-compress"></i> Exit Full Screen';
+                isFullscreen = true;
+            } else {
+                // Exit fullscreen
+                mapContainer.classList.remove('fullscreen');
+                fullscreenBtn.innerHTML = '<i class="fas fa-expand"></i> Full Screen';
+                isFullscreen = false;
+            }
+
+            // Trigger map resize
+            setTimeout(() => {
+                map.invalidateSize();
+                if (currentRoutes.highway.length > 0 || currentRoutes.service.length > 0) {
+                    focusOnRoute();
+                }
+            }, 300);
+        }
+
+        // Focus on route
+        function focusOnRoute() {
+            if (currentRoutes.highway.length === 0 && currentRoutes.service.length === 0) {
+                alert('Please calculate a route first!');
+                return;
+            }
+
+            const allCoordinates = [];
+            Object.values(currentRoutes).forEach(routes => {
+                routes.forEach(route => {
+                    allCoordinates.push(...route);
+                });
+            });
+
+            if (allCoordinates.length > 0) {
+                const routeBounds = L.latLngBounds(allCoordinates);
+                map.fitBounds(routeBounds, { padding: [20, 20] });
+            }
+        }
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function () {
+            initializeVehicleSelection();
+
+            // Calculate a sample route on load
+            setTimeout(() => {
+                calculateRoute();
+            }, 1000);
+        });
+    </script>
+</body>
+
+</html>

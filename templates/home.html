@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Route Planner - Intelligent Vehicle Routing & Simulation</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #3498db;
+            --secondary: #2c3e50;
+            --accent: #e74c3c;
+            --light: #ecf0f1;
+            --dark: #2c3e50;
+            --success: #2ecc71;
+            --warning: #f39c12;
+            --gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8f9fa;
+            color: #333;
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* Header & Navigation */
+        header {
+            background: rgba(255, 255, 255, 0.95);
+            box-shadow: 0 2px 15px rgba(0, 0, 0, 0.1);
+            position: fixed;
+            width: 100%;
+            top: 0;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+        }
+
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 5%;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--secondary);
+        }
+
+        .logo i {
+            color: var(--primary);
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+        }
+
+        .nav-links a {
+            text-decoration: none;
+            color: var(--dark);
+            font-weight: 600;
+            transition: color 0.3s;
+            position: relative;
+        }
+
+        .nav-links a:hover {
+            color: var(--primary);
+        }
+
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 2px;
+            bottom: -5px;
+            left: 0;
+            background: var(--primary);
+            transition: width 0.3s;
+        }
+
+        .nav-links a:hover::after {
+            width: 100%;
+        }
+
+        .cta-button {
+            background: var(--gradient);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 30px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: transform 0.3s, box-shadow 0.3s;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .cta-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        /* Hero Section */
+        .hero {
+            background: var(--gradient);
+            color: white;
+            padding: 150px 5% 100px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 320"><path fill="%23ffffff" fill-opacity="0.1" d="M0,96L48,112C96,128,192,160,288,186.7C384,213,480,235,576,213.3C672,192,768,128,864,128C960,128,1056,192,1152,192C1248,192,1344,128,1392,96L1440,64L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"></path></svg>');
+            background-size: cover;
+            background-position: bottom;
+        }
+
+        .hero-content {
+            max-width: 800px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        .hero h1 {
+            font-size: 3.5rem;
+            margin-bottom: 1rem;
+            line-height: 1.2;
+        }
+
+        .hero p {
+            font-size: 1.2rem;
+            margin-bottom: 2rem;
+            opacity: 0.9;
+        }
+
+        .hero-buttons {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-top: 2rem;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border-radius: 30px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: white;
+            color: var(--primary);
+            box-shadow: 0 4px 15px rgba(255, 255, 255, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(255, 255, 255, 0.4);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: white;
+            border: 2px solid white;
+        }
+
+        .btn-secondary:hover {
+            background: white;
+            color: var(--primary);
+        }
+
+        /* Features Section */
+        .features {
+            padding: 100px 5%;
+            background: white;
+        }
+
+        .section-title {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .section-title h2 {
+            font-size: 2.5rem;
+            color: var(--secondary);
+            margin-bottom: 1rem;
+        }
+
+        .section-title p {
+            color: #7f8c8d;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .feature-card {
+            background: white;
+            border-radius: 15px;
+            padding: 2rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            transition: transform 0.3s, box-shadow 0.3s;
+            text-align: center;
+            border-top: 4px solid var(--primary);
+        }
+
+        .feature-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .feature-icon {
+            width: 70px;
+            height: 70px;
+            background: var(--gradient);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1.5rem;
+            color: white;
+            font-size: 1.8rem;
+        }
+
+        .feature-card h3 {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            color: var(--secondary);
+        }
+
+        /* Route Tracking Section */
+        .route-tracking {
+            padding: 100px 5%;
+            background: #f8f9fa;
+        }
+
+        .tracking-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 3rem;
+            align-items: center;
+        }
+
+        .tracking-content {
+            padding-right: 2rem;
+        }
+
+        .tracking-content h2 {
+            font-size: 2.5rem;
+            color: var(--secondary);
+            margin-bottom: 1.5rem;
+        }
+
+        .tracking-content p {
+            margin-bottom: 1.5rem;
+            color: #555;
+        }
+
+        .tracking-features {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin: 2rem 0;
+        }
+
+        .tracking-feature {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: white;
+            padding: 10px 15px;
+            border-radius: 30px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .tracking-feature i {
+            color: var(--primary);
+        }
+
+        .tracking-demo {
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.1);
+            position: relative;
+        }
+
+        .demo-placeholder {
+            height: 400px;
+            background: var(--gradient);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.2rem;
+        }
+
+        .demo-placeholder i {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        /* Chatbot Section */
+        .chatbot-section {
+            padding: 100px 5%;
+            background: white;
+        }
+
+        .chatbot-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 3rem;
+            align-items: center;
+        }
+
+        .chatbot-demo {
+            background: #f8f9fa;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.1);
+            height: 500px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chatbot-header {
+            background: var(--gradient);
+            color: white;
+            padding: 1rem 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .chatbot-body {
+            flex: 1;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            overflow-y: auto;
+        }
+
+        .message {
+            max-width: 80%;
+            padding: 12px 15px;
+            border-radius: 18px;
+            margin-bottom: 10px;
+        }
+
+        .bot-message {
+            background: #e9ecef;
+            align-self: flex-start;
+            border-bottom-left-radius: 5px;
+        }
+
+        .user-message {
+            background: var(--primary);
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 5px;
+        }
+
+        .chatbot-input {
+            display: flex;
+            padding: 1rem;
+            border-top: 1px solid #e0e0e0;
+        }
+
+        .chatbot-input input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 1px solid #e0e0e0;
+            border-radius: 30px;
+            margin-right: 10px;
+        }
+
+        .chatbot-input button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .chatbot-input button:hover {
+            background: var(--secondary);
+        }
+
+        .typing-indicator {
+            display: none;
+            align-items: center;
+            gap: 5px;
+            padding: 10px 15px;
+            background: #e9ecef;
+            border-radius: 18px;
+            align-self: flex-start;
+            margin-bottom: 10px;
+            max-width: 80px;
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            background: #7f8c8d;
+            border-radius: 50%;
+            animation: typing 1.4s infinite ease-in-out;
+        }
+
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes typing {
+            0%, 80%, 100% { transform: scale(0.8); opacity: 0.5; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+
+        /* How It Works */
+        .how-it-works {
+            padding: 100px 5%;
+            background: #f8f9fa;
+        }
+
+        .steps {
+            display: flex;
+            justify-content: space-between;
+            max-width: 1000px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        .steps::before {
+            content: '';
+            position: absolute;
+            top: 40px;
+            left: 10%;
+            right: 10%;
+            height: 3px;
+            background: var(--primary);
+            z-index: 1;
+        }
+
+        .step {
+            text-align: center;
+            position: relative;
+            z-index: 2;
+            flex: 1;
+            padding: 0 1rem;
+        }
+
+        .step-number {
+            width: 80px;
+            height: 80px;
+            background: white;
+            border: 3px solid var(--primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1.5rem;
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--primary);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .step h3 {
+            margin-bottom: 1rem;
+            color: var(--secondary);
+        }
+
+        /* Testimonials */
+        .testimonials {
+            padding: 100px 5%;
+            background: white;
+        }
+
+        .testimonial-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .testimonial-card {
+            background: white;
+            border-radius: 15px;
+            padding: 2rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            border-left: 4px solid var(--primary);
+        }
+
+        .testimonial-text {
+            font-style: italic;
+            margin-bottom: 1.5rem;
+            color: #555;
+        }
+
+        .testimonial-author {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .author-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: var(--gradient);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        .author-info h4 {
+            margin-bottom: 5px;
+            color: var(--secondary);
+        }
+
+        .author-info p {
+            color: #7f8c8d;
+            font-size: 0.9rem;
+        }
+
+        /* CTA Section */
+        .cta-section {
+            padding: 100px 5%;
+            background: var(--gradient);
+            color: white;
+            text-align: center;
+        }
+
+        .cta-section h2 {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .cta-section p {
+            max-width: 600px;
+            margin: 0 auto 2rem;
+            opacity: 0.9;
+        }
+
+        /* Footer */
+        footer {
+            background: var(--secondary);
+            color: white;
+            padding: 60px 5% 30px;
+        }
+
+        .footer-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 3rem;
+        }
+
+        .footer-column h3 {
+            margin-bottom: 1.5rem;
+            font-size: 1.2rem;
+            position: relative;
+            padding-bottom: 10px;
+        }
+
+        .footer-column h3::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            bottom: 0;
+            width: 40px;
+            height: 2px;
+            background: var(--primary);
+        }
+
+        .footer-links {
+            list-style: none;
+        }
+
+        .footer-links li {
+            margin-bottom: 10px;
+        }
+
+        .footer-links a {
+            color: #bdc3c7;
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+
+        .footer-links a:hover {
+            color: white;
+        }
+
+        .social-links {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+
+        .social-links a {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            transition: background 0.3s;
+        }
+
+        .social-links a:hover {
+            background: var(--primary);
+        }
+
+        .footer-bottom {
+            text-align: center;
+            padding-top: 2rem;
+            margin-top: 3rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            color: #bdc3c7;
+            font-size: 0.9rem;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 992px) {
+            .tracking-container, .chatbot-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .tracking-content {
+                padding-right: 0;
+            }
+            
+            .steps {
+                flex-direction: column;
+                gap: 3rem;
+            }
+            
+            .steps::before {
+                display: none;
+            }
+            
+            .hero h1 {
+                font-size: 2.8rem;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .navbar {
+                flex-direction: column;
+                gap: 1rem;
+            }
+            
+            .nav-links {
+                gap: 1.5rem;
+            }
+            
+            .hero h1 {
+                font-size: 2.2rem;
+            }
+            
+            .hero-buttons {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .btn {
+                width: 100%;
+                max-width: 250px;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Header & Navigation -->
+    <header>
+        <nav class="navbar">
+            <div class="logo">
+                <i class="fas fa-route"></i>
+                <span>SmartRoute</span>
+            </div>
+            <div class="nav-links">
+                <a href="#features">Features</a>
+                <a href="#tracking">Route Tracking</a>
+                <a href="#chatbot">AI Assistant</a>
+                <a href="#how-it-works">How It Works</a>
+            </div>
+            <a href="./smartRoad.html" class="cta-button">Try Now</a>
+        </nav>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="hero-content">
+            <h1>Intelligent Route Planning & Vehicle Simulation</h1>
+            <p>Advanced map matching and multi-vehicle routing with real-time simulation for
+                optimal logistics and transportation planning.</p>
+            <div class="hero-buttons">
+                <a href="./smartRoad.html" class="btn btn-primary">
+                    <i class="fas fa-play-circle"></i> Start Planning
+                </a>
+                <a href="#features" class="btn btn-secondary">
+                    <i class="fas fa-info-circle"></i> Learn More
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="features" id="features">
+        <div class="section-title">
+            <h2>Powerful Features</h2>
+            <p>Our platform offers advanced capabilities for efficient route planning and
+                vehicle management</p>
+        </div>
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fas fa-map-marked-alt"></i>
+                </div>
+                <h3>Smart Route Planning</h3>
+                <p>Calculate optimal routes with multiple vehicle types and road
+                    classifications for maximum efficiency.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fas fa-car-side"></i>
+                </div>
+                <h3>Multi-Vehicle Simulation</h3>
+                <p>Simulate different vehicle types with realistic movement patterns and
+                    speed profiles.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fas fa-robot"></i>
+                </div>
+                <h3>AI-Powered Assistant</h3>
+                <p>Get intelligent recommendations and answers to your routing questions
+                    with our chatbot.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fas fa-chart-bar"></i>
+                </div>
+                <h3>Advanced Analytics</h3>
+                <p>Track performance metrics, travel times, and route efficiency with
+                    detailed statistics.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fas fa-globe-americas"></i>
+                </div>
+                <h3>Worldwide Coverage</h3>
+                <p>Works globally with accurate mapping data from multiple sources and
+                    providers.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fas fa-bolt"></i>
+                </div>
+                <h3>Real-time Updates</h3>
+                <p>Get live traffic information and dynamic route adjustments for
+                    changing conditions.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Route Tracking Section -->
+    <section class="route-tracking" id="tracking">
+        <div class="tracking-container">
+            <div class="tracking-content">
+                <h2>Smart Route Tracking & Simulation</h2>
+                <p>Our advanced route planning system calculates optimal paths for
+                    multiple vehicle types with real-time simulation capabilities.</p>
+                <p>Visualize vehicle movements, analyze route efficiency, and optimize
+                    your transportation logistics with our powerful platform.
+                </p>
+
+                <div class="tracking-features">
+                    <div class="tracking-feature">
+                        <i class="fas fa-check-circle"></i>
+                        <span>Multi-vehicle support</span>
+                    </div>
+                    <div class="tracking-feature">
+                        <i class="fas fa-check-circle"></i>
+                        <span>Real-time simulation</span>
+                    </div>
+                    <div class="tracking-feature">
+                        <i class="fas fa-check-circle"></i>
+                        <span>Worldwide coverage</span>
+                    </div>
+                    <div class="tracking-feature">
+                        <i class="fas fa-check-circle"></i>
+                        <span>Advanced analytics</span>
+                    </div>
+                </div>
+
+                <a href="./smartRoad.html" class="btn btn-primary">
+                    <i class="fas fa-external-link-alt"></i> Open Route Planner
+                </a>
+            </div>
+            <div class="tracking-demo">
+                <div class="demo-placeholder">
+                    <div style="text-align: center;">
+                        <i class="fas fa-map-marked-alt"></i>
+                        <p>Route Planning Interface</p>
+                        <p style="font-size: 1rem; margin-top: 10px;">
+                            Interactive map with vehicle simulation</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Chatbot Section -->
+    <section class="chatbot-section" id="chatbot">
+        <div class="section-title">
+            <h2>AI Route Assistant</h2>
+            <p>Get instant help with route planning and optimization from our intelligent
+                chatbot</p>
+        </div>
+        <div class="chatbot-container">
+            <div class="chatbot-demo">
+                <div class="chatbot-header">
+                    <i class="fas fa-robot"></i>
+                    <h3>Route Assistant</h3>
+                </div>
+                <div class="chatbot-body" id="chatbotBody">
+                    <div class="message bot-message">
+                        Hello! I'm your Route Assistant for SmartRoute Planner. I can help you with route planning, vehicle selection, optimization strategies, and answer any questions about our platform. How can I assist you today?
+                    </div>
+                </div>
+                <div class="typing-indicator" id="typingIndicator">
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                    <div class="typing-dot"></div>
+                </div>
+                <div class="chatbot-input">
+                    <input type="text" id="chatInput" placeholder="Ask me about routes, vehicles, or optimizations...">
+                    <button id="sendButton"><i class="fas fa-paper-plane"></i></button>
+                </div>
+            </div>
+            <div class="tracking-content">
+                <h2>Intelligent Route Assistance</h2>
+                <p>Our AI-powered chatbot helps you plan optimal routes, select
+                    appropriate vehicles, and solve routing challenges in
+                    real-time.</p>
+                <p>Get personalized recommendations based on your specific needs,
+                    vehicle types, and destination requirements.</p>
+
+                <div class="tracking-features">
+                    <div class="tracking-feature">
+                        <i class="fas fa-check-circle"></i>
+                        <span>24/7 availability</span>
+                    </div>
+                    <div class="tracking-feature">
+                        <i class="fas fa-check-circle"></i>
+                        <span>Multi-language support</span>
+                    </div>
+                    <div class="tracking-feature">
+                        <i class="fas fa-check-circle"></i>
+                        <span>Vehicle-specific advice</span>
+                    </div>
+                    <div class="tracking-feature">
+                        <i class="fas fa-check-circle"></i>
+                        <span>Real-time traffic updates</span>
+                    </div>
+                </div>
+
+                <a href="#" class="btn btn-primary" id="startChatBtn">
+                    <i class="fas fa-comments"></i> Chat with Assistant
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- How It Works Section -->
+    <section class="how-it-works" id="how-it-works">
+        <div class="section-title">
+            <h2>How It Works</h2>
+            <p>Simple steps to optimize your route planning and vehicle management</p>
+        </div>
+        <div class="steps">
+            <div class="step">
+                <div class="step-number">1</div>
+                <h3>Enter Locations</h3>
+                <p>Input your start and destination points with vehicle preferences</p>
+            </div>
+            <div class="step">
+                <div class="step-number">2</div>
+                <h3>Calculate Routes</h3>
+                <p>Our system analyzes multiple routes based on your criteria</p>
+            </div>
+            <div class="step">
+                <div class="step-number">3</div>
+                <h3>Simulate Vehicles</h3>
+                <p>Watch realistic vehicle movements along the calculated routes</p>
+            </div>
+            <div class="step">
+                <div class="step-number">4</div>
+                <h3>Optimize & Analyze</h3>
+                <p>Review statistics and make adjustments for optimal performance</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Testimonials Section -->
+    <section class="testimonials">
+        <div class="section-title">
+            <h2>What Our Users Say</h2>
+            <p>Discover how businesses are transforming their logistics with our platform</p>
+        </div>
+        <div class="testimonial-grid">
+            <div class="testimonial-card">
+                <div class="testimonial-text">
+                    "This platform reduced our delivery times by 23% and fuel costs by 15%. The vehicle simulation feature helped us optimize our fleet utilization significantly."
+                </div>
+                <div class="testimonial-author">
+                    <div class="author-avatar">RS</div>
+                    <div class="author-info">
+                        <h4>Rajesh Sharma</h4>
+                        <p>Logistics Manager, TransGlobal</p>
+                    </div>
+                </div>
+            </div>
+            <div class="testimonial-card">
+                <div class="testimonial-text">
+                    "The multi-vehicle routing capability is a game-changer for our mixed fleet operations. We can now plan routes for trucks, vans, and bikes simultaneously."
+                </div>
+                <div class="testimonial-author">
+                    <div class="author-avatar">PK</div>
+                    <div class="author-info">
+                        <h4>Priya Kumar</h4>
+                        <p>Operations Director, QuickDeliver</p>
+                    </div>
+                </div>
+            </div>
+            <div class="testimonial-card">
+                <div class="testimonial-text">
+                    "As a transportation startup, this tool helped us scale our operations efficiently. The AI assistant provides valuable insights we wouldn't have considered."
+                </div>
+                <div class="testimonial-author">
+                    <div class="author-avatar">AM</div>
+                    <div class="author-info">
+                        <h4>Anil Mehta</h4>
+                        <p>Founder, UrbanMovers</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="cta-section">
+        <h2>Ready to Optimize Your Routes?</h2>
+        <p>Join thousands of businesses that are already transforming their logistics with our
+            intelligent route planning platform.</p>
+        <a href="./smartRoad.html" class="btn btn-primary" style="background: white; color: #667eea;">
+            <i class="fas fa-rocket"></i> Get Started Now
+        </a>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <div class="footer-content">
+            <div class="footer-column">
+                <h3>SmartRoute</h3>
+                <p>Advanced route planning and vehicle simulation platform for modern
+                    logistics and transportation needs.</p>
+            </div>
+            <div class="footer-column">
+                <h3>Quick Links</h3>
+                <ul class="footer-links">
+                    <li><a href="#features">Features</a></li>
+                    <li><a href="#tracking">Route Tracking</a></li>
+                    <li><a href="#chatbot">AI Assistant</a></li>
+                    <li><a href="#how-it-works">How It Works</a></li>
+                    <li><a href="#">Pricing</a></li>
+                </ul>
+            </div>
+            <div class="footer-column">
+                <h3>Contact Us</h3>
+                <ul class="footer-links">
+                    <li><i class="fas fa-envelope"></i> info@smartroute.com</li>
+                    <li><i class="fas fa-phone"></i> +91 8050145332</li>
+                    <li><i class="fas fa-map-marker-alt"></i> ATME College Mysore, India</li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2025 SmartRoute. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <script>
+        // Simple script for smooth scrolling
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                document.querySelector(this.getAttribute('href')).scrollIntoView({
+                    behavior: 'smooth'
+                });
+            });
+        });
+
+        // Gemini API Integration for Chatbot
+        const GEMINI_API_KEY = 'AIzaSyCNqt9MYDTLGrujC6xTzqQHnCLnwaCcssk';
+        const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=' + GEMINI_API_KEY;
+
+        // System prompt for the chatbot
+        const SYSTEM_PROMPT = `You are a helpful route planning assistant for SmartRoute Planner, an advanced vehicle routing and simulation platform. 
+
+Key features of SmartRoute Planner:
+- Multi-vehicle route planning (cars, trucks, buses, bikes, autos, cycles)
+- Real-time vehicle simulation with different speed profiles
+- Worldwide route calculation with multiple road types (highways, service roads, expressways, national highways)
+- Advanced analytics and statistics
+- Support for 6 vehicle types with different capabilities
+
+Vehicle types and their characteristics:
+1. Cars - Highway capable, speed: 100km/h (highway), 60km/h (service)
+2. Trucks - Highway capable, speed: 80km/h (highway), 50km/h (service)  
+3. Buses - Highway capable, speed: 85km/h (highway), 55km/h (service)
+4. Bikes - Service roads only, speed: 40km/h
+5. Autos - Service roads only, speed: 35km/h
+6. Cycles - Service roads only, speed: 15km/h
+
+Road types:
+- Highways: For cars, trucks, buses
+- Service Roads: For all vehicles but optimized for bikes, autos, cycles
+- Expressways: High-speed routes
+- National Highways: Long-distance routes
+
+Always provide helpful, accurate information about route planning, vehicle selection, optimization strategies, and platform features. Be conversational but professional. If you don't know something, admit it and suggest using the actual route planner tool.`;
+
+        let chatHistory = [
+            {
+                role: "user",
+                parts: [{ text: SYSTEM_PROMPT }]
+            },
+            {
+                role: "model",
+                parts: [{ text: "Hello! I'm your Route Assistant for SmartRoute Planner. I can help you with route planning, vehicle selection, optimization strategies, and answer any questions about our platform. How can I assist you today?" }]
+            }
+        ];
+
+        // Chatbot functionality
+        const chatbotBody = document.getElementById('chatbotBody');
+        const chatInput = document.getElementById('chatInput');
+        const sendButton = document.getElementById('sendButton');
+        const typingIndicator = document.getElementById('typingIndicator');
+
+        async function sendMessageToGemini(message) {
+            try {
+                // Add user message to history
+                chatHistory.push({
+                    role: "user",
+                    parts: [{ text: message }]
+                });
+
+                // Show typing indicator
+                typingIndicator.style.display = 'flex';
+
+                const response = await fetch(GEMINI_API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        contents: chatHistory,
+                        generationConfig: {
+                            temperature: 0.7,
+                            topK: 40,
+                            topP: 0.95,
+                            maxOutputTokens: 1024,
+                        }
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error(`API request failed with status ${response.status}`);
+                }
+
+                const data = await response.json();
+
+                // Hide typing indicator
+                typingIndicator.style.display = 'none';
+
+                if (data.candidates && data.candidates[0].content.parts[0].text) {
+                    const botResponse = data.candidates[0].content.parts[0].text;
+                    
+                    // Add bot response to history
+                    chatHistory.push({
+                        role: "model",
+                        parts: [{ text: botResponse }]
+                    });
+
+                    return botResponse;
+                } else {
+                    throw new Error('No response from AI');
+                }
+            } catch (error) {
+                console.error('Error calling Gemini API:', error);
+                typingIndicator.style.display = 'none';
+                return "I apologize, but I'm having trouble connecting right now. Please try again in a moment or use the route planner directly for immediate assistance.";
+            }
+        }
+
+        function addMessageToChat(message, isUser) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = isUser ? 'message user-message' : 'message bot-message';
+            messageDiv.textContent = message;
+            chatbotBody.appendChild(messageDiv);
+            chatbotBody.scrollTop = chatbotBody.scrollHeight;
+        }
+
+        async function handleUserMessage() {
+            const message = chatInput.value.trim();
+            if (!message) return;
+
+            // Add user message to chat
+            addMessageToChat(message, true);
+            chatInput.value = '';
+
+            // Get bot response
+            const botResponse = await sendMessageToGemini(message);
+            addMessageToChat(botResponse, false);
+        }
+
+        // Event listeners
+        sendButton.addEventListener('click', handleUserMessage);
+        
+        chatInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                handleUserMessage();
+            }
+        });
+
+        // Focus on chat input when "Chat with Assistant" button is clicked
+        document.getElementById('startChatBtn').addEventListener('click', function(e) {
+            e.preventDefault();
+            chatInput.focus();
+            
+            // Scroll to chatbot section
+            document.getElementById('chatbot').scrollIntoView({
+                behavior: 'smooth'
+            });
+        });
+
+        // Initialize with a welcome message
+        addMessageToChat("Hello! I'm your Route Assistant for SmartRoute Planner. I can help you with route planning, vehicle selection, optimization strategies, and answer any questions about our platform. How can I assist you today?", false);
+    </script>
+</body>
+
+</html>
